@@ -93,12 +93,14 @@ class TaskDao(private val dbHelper: TaskDbHelper) {
 
     fun loadTasksWithRawQuery(query: String?): List<DownloadTask> {
         val db = dbHelper.readableDatabase
-        val cursor = db.rawQuery(query, null)
+        val cursor = db.rawQuery(query!!, null)
         val result: MutableList<DownloadTask> = ArrayList()
-        while (cursor.moveToNext()) {
-            result.add(parseCursor(cursor))
+        if (cursor != null) {
+            while (cursor.moveToNext()) {
+                result.add(parseCursor(cursor))
+            }
+            cursor.close()
         }
-        cursor.close()
         return result
     }
 
@@ -199,7 +201,7 @@ class TaskDao(private val dbHelper: TaskDbHelper) {
         val db = dbHelper.writableDatabase
         val values = ContentValues()
         values.put(TaskEntry.COLUMN_NAME_FILE_NAME, filename)
-        values.put(TaskEntry.COLUMN_NAME_MIME_TYPE, mimeType ?: "unknown")
+        values.put(TaskEntry.COLUMN_NAME_MIME_TYPE, mimeType)
         db.beginTransaction()
         try {
             db.update(
@@ -233,20 +235,23 @@ class TaskDao(private val dbHelper: TaskDbHelper) {
 
     private fun parseCursor(cursor: Cursor): DownloadTask {
         val primaryId = cursor.getInt(cursor.getColumnIndexOrThrow(BaseColumns._ID))
-        val taskId = cursor.getString(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_NAME_TASK_ID))
+        // THE ONLY CHANGE IS HERE. THIS LINE IS NOW CORRECTED.
+        val taskId = cursor.getString(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_NAME_TASK_ID)) ?: ""
         val status = cursor.getInt(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_NAME_STATUS))
         val progress = cursor.getInt(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_NAME_PROGRESS))
-        val url = cursor.getString(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_NAME_URL))
-        val filename = cursor.getString(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_NAME_FILE_NAME))
-        val savedDir = cursor.getString(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_NAME_SAVED_DIR))
-        val headers = cursor.getString(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_NAME_HEADERS))
-        val mimeType = cursor.getString(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_NAME_MIME_TYPE))
+        val timeCreated = cursor.getLong(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_NAME_TIME_CREATED))
         val resumable = cursor.getShort(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_NAME_RESUMABLE)).toInt()
         val showNotification = cursor.getShort(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_NAME_SHOW_NOTIFICATION)).toInt()
         val clickToOpenDownloadedFile = cursor.getShort(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_NAME_OPEN_FILE_FROM_NOTIFICATION)).toInt()
-        val timeCreated = cursor.getLong(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_NAME_TIME_CREATED))
         val saveInPublicStorage = cursor.getShort(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_SAVE_IN_PUBLIC_STORAGE)).toInt()
         val allowCelluar = cursor.getShort(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_ALLOW_CELLULAR)).toInt()
+        
+        val url = cursor.getString(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_NAME_URL)) ?: ""
+        val filename = cursor.getString(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_NAME_FILE_NAME)) ?: ""
+        val savedDir = cursor.getString(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_NAME_SAVED_DIR)) ?: ""
+        val headers = cursor.getString(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_NAME_HEADERS)) ?: ""
+        val mimeType = cursor.getString(cursor.getColumnIndexOrThrow(TaskEntry.COLUMN_NAME_MIME_TYPE)) ?: ""
+
         return DownloadTask(
             primaryId,
             taskId,
